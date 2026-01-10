@@ -1,0 +1,114 @@
+substitutions:
+  distance_sensor_to_bottom: "89.0"
+  distance_from_sensor_100perc: "10.0"
+  name: "softener-salt-monitor"
+  friendly_name: "Softener Salt Monitor"
+  
+esphome:
+  name: "${name}"
+  friendly_name: "${friendly_name}"
+
+# Throttle writing parameters to the internal flash memory to reduce ESP memory wear / degradation
+preferences:
+  flash_write_interval: 15min
+  
+esp32:
+  board: esp32-c3-devkitm-1
+  flash_size: 4MB
+  variant: ESP32C3  
+  framework:
+    version: recommended
+    type: esp-idf
+
+# Enable logging
+logger:
+  level: INFO
+
+# Enable Home Assistant API
+api:
+  encryption:
+    key: !secret api_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_key
+
+#esp32_ble:
+#  enable_on_boot: false
+
+esp32_ble_tracker:
+
+bluetooth_proxy:
+  active: true 
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  output_power: 8.5db
+  
+i2c:
+  sda: GPIO8
+  scl: GPIO9
+  scan: true
+
+text_sensor:
+  # Send IP Address
+  - platform: wifi_info
+    ip_address:
+      name: IP Address
+
+sensor:
+  - platform: vl53l0x
+    name: "Distance to Salt"
+    icon: "mdi:format-vertical-align-bottom"
+    update_interval: 60s
+    address: 0x29
+    long_range: false
+    timeout: 200us
+    timing_budget: 200ms
+    id: sensor_to_salt_cm
+    state_class: measurement
+    unit_of_measurement: "cm"
+    accuracy_decimals: 1
+    filters:
+      - filter_out: nan
+      - lambda: return (x*100); #convert from m to cm   
+    #filters:
+    #  - offset: -89      # height of salt container
+    #  - multiply: -1     # back to a positive value
+    on_value:
+      - sensor.template.publish:
+          id: saltLevel
+          state: !lambda 'return ${distance_sensor_to_bottom} - id(sensor_to_salt_cm).state;'
+
+      - sensor.template.publish:
+          id: saltTankLevel
+          state: !lambda 'return (id(saltLevel).state+${distance_from_sensor_100perc}) / ${distance_sensor_to_bottom} * 100;'
+
+  #Salt Level   
+  - platform: template
+    id: saltLevel
+    name: "Salt Level"
+    icon: "mdi:arrow-expand-vertical"
+    #lambda: return ${distance_sensor_to_bottom} - id(sensor_to_salt_cm).state ;
+    state_class: measurement
+    unit_of_measurement: "cm"
+    accuracy_decimals: 1
+    #update_interval: ${update_interval_s}
+
+  #Salt Tank Fill Percentage    
+  - platform: template
+    id: saltTankLevel
+    name: "Salt Tank Level"
+    icon: "mdi:arrow-expand-vertical"
+    state_class: measurement
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    #update_interval: ${update_interval_s}
+
+  # Send Uptime in raw seconds
+  - platform: uptime
+    name: Uptime
+    type: seconds
+    #icon: mdi:clock-start
+
