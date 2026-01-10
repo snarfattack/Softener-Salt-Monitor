@@ -73,9 +73,13 @@ sensor:
     filters:
       - filter_out: nan
       - lambda: return (x*100); #convert from m to cm   
-    #filters:
-    #  - offset: -89      # height of salt container
-    #  - multiply: -1     # back to a positive value
+      - median:
+          window_size: 7
+          send_every: 1
+          send_first_at: 1
+      - sliding_window_moving_average:
+          window_size: 10
+          send_every: 1
     on_value:
       - sensor.template.publish:
           id: saltLevel
