@@ -28,7 +28,12 @@ logger:
 api:
   encryption:
     key: !secret api_key
-
+  on_client_connected:
+    - esp32_ble_tracker.start_scan:
+       continuous: true
+  on_client_disconnected:
+    - esp32_ble_tracker.stop_scan:
+    
 ota:
   - platform: esphome
     password: !secret ota_key
@@ -37,7 +42,9 @@ ota:
 #  enable_on_boot: false
 
 esp32_ble_tracker:
-
+  scan_parameters:
+    continuous: false
+    
 bluetooth_proxy:
   active: true 
 
@@ -73,10 +80,6 @@ sensor:
     filters:
       - filter_out: nan
       - multiply: 100 # convert from m to cm
-#      - median:
-#          window_size: 12
-#          send_every: 6
-#          send_first_at: 6
       - sliding_window_moving_average:
           window_size: 24
           send_every: 6
@@ -95,11 +98,9 @@ sensor:
     id: saltLevel
     name: "Salt Level"
     icon: "mdi:arrow-expand-vertical"
-    #lambda: return ${distance_sensor_to_bottom} - id(sensor_to_salt_cm).state ;
     state_class: measurement
     unit_of_measurement: "cm"
     accuracy_decimals: 1
-    #update_interval: ${update_interval_s}
 
   #Salt Tank Fill Percentage    
   - platform: template
@@ -109,7 +110,6 @@ sensor:
     state_class: measurement
     unit_of_measurement: "%"
     accuracy_decimals: 0
-    #update_interval: ${update_interval_s}
 
   # Send Uptime in raw seconds
   - platform: uptime
