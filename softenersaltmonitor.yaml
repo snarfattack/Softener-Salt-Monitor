@@ -72,7 +72,7 @@ sensor:
     accuracy_decimals: 1
     filters:
       - filter_out: nan
-      - lambda: return (x*100); #convert from m to cm   
+      - multiply: 100 # convert from m to cm
       - median:
           window_size: 7
           send_every: 1
