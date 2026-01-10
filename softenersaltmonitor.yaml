@@ -61,7 +61,7 @@ sensor:
   - platform: vl53l0x
     name: "Distance to Salt"
     icon: "mdi:format-vertical-align-bottom"
-    update_interval: 60s
+    update_interval: 10s
     address: 0x29
     long_range: false
     timeout: 200us
@@ -73,13 +73,13 @@ sensor:
     filters:
       - filter_out: nan
       - multiply: 100 # convert from m to cm
-      - median:
-          window_size: 7
-          send_every: 1
-          send_first_at: 1
+#      - median:
+#          window_size: 12
+#          send_every: 6
+#          send_first_at: 6
       - sliding_window_moving_average:
-          window_size: 10
-          send_every: 1
+          window_size: 24
+          send_every: 6
     on_value:
       - sensor.template.publish:
           id: saltLevel
