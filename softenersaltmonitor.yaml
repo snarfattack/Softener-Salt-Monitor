@@ -36,7 +36,7 @@ api:
     
 ota:
   - platform: esphome
-    password: !secret ota_key
+    encryption:
 
 #esp32_ble:
 #  enable_on_boot: false
